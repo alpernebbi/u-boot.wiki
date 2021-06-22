@@ -1,0 +1,154 @@
+=====================
+About this repository
+=====================
+
+This is a personal repository for me to keep patches in development,
+which currently includes making U-Boot work on some chromebooks. This
+wiki page is just a convenient place for me to write how I build it for
+my chromebook.
+
+For now, I'm only testing on a gru-kevin chromebook by chainloading from
+depthcharge via its RW_LEGACY functionality. It disfigures the
+developer-mode screen image and clears the screen, waits about half a
+minute, turns the screen off and back on, then proceeds to show U-Boot
+autoboot messages and boot into Debian.
+
+
+Building
+========
+
+See `build instructions for U-Boot`_. I use buildman_:
+
+.. code:: bash
+
+    tools/buildman/buildman --fetch-arch aarch64
+    tools/buildman/buildman -o "build/chromebook_kevin" --boards="chromebook_kevin" -w
+
+I also use the `BL31.elf` from Debian's `arm-trusted-firmware package`_
+while building, by specifying it in `~/.buildman.conf`:
+
+
+.. code:: ini
+
+    [make-flags]
+    rk3399 = BL31=/usr/lib/arm-trusted-firmware/rk3399/bl31.elf
+    chromebook_bob = ${rk3399}
+    chromebook_kevin = ${rk3399}
+
+.. _build instructions for U-Boot: https://u-boot.readthedocs.io/en/latest/build/gcc.html
+.. _buildman: https://source.denx.de/u-boot/u-boot/-/tree/master/tools/buildman
+.. _arm-trusted-firmware package: https://packages.debian.org/sid/arm-trusted-firmware
+
+
+Packing as RW_LEGACY
+====================
+
+The Chrome OS firmware/bootloader can chainload another bootloader, but
+it must be packed in to a CBFS image. See `Chromium OS developer mode
+docs`_ for more info.
+
+For that, you'll need the cbfstool from the coreboot project. If your OS
+hasn't packaged coreboot utils yet, follow the `coreboot tutorial`_ and
+it should be available as `build/util/cbfstool/cbfstool` after you build
+coreboot.
+
+.. _Chromium OS developer mode docs: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#alt-firmware
+.. _coreboot tutorial: https://doc.coreboot.org/tutorial/part1.html
+
+
+The easy way
+------------
+
+Set CONFIG_OF_EMBED=y in your board's defconfig file, build, and run:
+
+.. code:: bash
+
+    cbfstool u-boot.cbfs create -s "$((2 * 1024 * 1024)" -m arm64
+    cbfstool u-boot.cbfs add-payload -f u-boot -n payload -c lzma
+
+The resulting u-boot.cbfs is the RW_LEGACY image.
+
+
+The hard way
+------------
+
+See the build_cb_legacy_uboot.sh_ from Chromium OS, which merges u-boot
+with u-boot.dtb manually (and hackishly). I've slightly modified it to
+run the correct programs (objdump etc.) and to use arm64/aarch64 for
+cbfstool/objcopy arch parameters:
+
+.. code:: bash
+
+    merge_uboot() {
+        local uboot="$1"
+        local dtb="$2"
+        local output="$3"
+        local arch="$4"
+        local uboot_info="$(objdump -f "${uboot}")"
+        local section_info="$(objdump -h "${uboot}")"
+        local format="$(echo "${uboot_info}" | grep "file format " |
+                        sed 's/.*file format //')"
+        local entry="$(echo "${uboot_info}" | grep "^start address " |
+                       sed 's/^start address //')"
+        # Assume base address is the VMA of first section.
+        local base="0x$(echo "${section_info}" | grep '^  0 ' |
+                        awk '{print $4}')"
+        # Convert into binary and concatenate DTB data.
+        objcopy -O binary "${uboot}" "${output}"
+        cat "${dtb}" >>"${output}" || die "Failed to append ${dtb}"
+        # Build new ELF.
+        objcopy -B "${arch}" -I binary -O "${format}" \
+            --change-section-address .data="${base}" \
+            --set-start "${entry}" "${output}"
+        elfedit --output-type exec "${output}" \
+            || die "Failed to change ELF type"
+        # Set flags and construct program header (must done after elfedit)
+        objcopy --set-section-flags .data=contents,alloc,load,code "${output}"
+    }
+
+    pack_cbfs() {
+        local payload="$1"
+        local output="$2"
+
+        cbfs_size=$((2 * 1024 * 1024))
+        cbfstool "$2" create -s "$cbfs_size" -m arm64
+        cbfstool "$2" add-payload -f "$1" -n payload -c lzma
+    }
+
+    merge_uboot u-boot u-boot.dtb u-boot-dtb aarch64
+    pack_cbfs u-boot-dtb u-boot-dtb.cbfs
+
+The resulting u-boot-dtb.cbfs is the RW_LEGACY image. This is probably
+automatable with binman or in the Makefile somehow.
+
+.. _build_cb_legacy_uboot.sh: https://chromium.googlesource.com/chromiumos/overlays/chromiumos-overlay/+/refs/heads/firmware-gru-8785.B/sys-boot/chromeos-bootimage/files/build_cb_legacy_uboot.sh
+
+
+Flashing RW_LEGACY
+==================
+
+Within Chrome OS, `enable developer mode`_, `launch a crosh shell`_,
+then run:
+
+.. code-block:: bash
+
+    sudo flashrom -w -i RW_LEGACY:/path/to/u-boot-dtb.cbfs
+
+    # You only need to do this once
+    sudo crossystem dev_boot_legacy=1
+
+This is probably possible to do from Linux as well but slightly
+differently.
+
+.. _enable developer mode: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#dev-mode
+.. _launch a crosh shell: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#crosh
+
+
+Getting Debian to boot
+======================
+
+This looks like it's failing to run GRUB, and falls back to looking for
+an `extlinux.conf`. On Debian, install the `u-boot-menu` package and run
+`u-boot-update`, which creates `/boot/extlinux/extlinux.conf`. Mark the
+partition that includes this file as "Legacy BIOS Bootable" from a disk
+management utility (e.g. `gnome-disks`, `gparted`).
