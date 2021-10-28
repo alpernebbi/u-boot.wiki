@@ -141,21 +141,34 @@ automatable with binman or in the Makefile somehow.
 Flashing RW_LEGACY
 ==================
 
-Within Chrome OS, `enable developer mode`_, `launch a crosh shell`_,
-then run:
+First make sure to `enable developer mode`_. Then you need to enable
+chainloading a RW_LEGACY payload, either from Chrome OS (by `launching a
+crosh shell`_) or Linux:
 
 .. code-block:: bash
-
-    sudo flashrom -w -i RW_LEGACY:/path/to/u-boot-dtb.cbfs
 
     # You only need to do this once
     sudo crossystem dev_boot_legacy=1
 
-This is probably possible to do from Linux as well but slightly
-differently.
+To flash within Chrome OS, launch a crosh shell and run something like:
+
+.. code-block:: bash
+
+    # This is a Chrome OS specific fork of flashrom, which can
+    # directly flash the cbfs file to the RW_LEGACY region
+    sudo flashrom -w -i RW_LEGACY:/path/to/u-boot-dtb.cbfs
+
+Flashing from Linux is possible as well but slightly differently:
+
+.. code-block:: bash
+
+    # Mainline flashrom needs files to match the SPI flash, so
+    # make an 8MiB file with RW_LEGACY at where it should be
+    dd if=u-boot-dtb.cbfs of=u-boot-dtb.cbfs.rom bs=2M seek=3 count=1
+    sudo flashrom -p linux_mtd --fmap -i RW_LEGACY -w u-boot-dtb.cbfs.rom
 
 .. _enable developer mode: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#dev-mode
-.. _launch a crosh shell: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#crosh
+.. _launching a crosh shell: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#crosh
 
 
 Getting Debian to boot
