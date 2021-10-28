@@ -7,11 +7,25 @@ which currently includes making U-Boot work on some chromebooks. This
 wiki page is just a convenient place for me to write how I build it for
 my chromebook.
 
-For now, I'm only testing on a gru-kevin chromebook by chainloading from
-depthcharge via its RW_LEGACY functionality. It disfigures the
-developer-mode screen image and clears the screen, waits about half a
+For now, I'm only testing patches on a gru-kevin because that's what I
+have; and keeping a branch for gru-bob as it's a similar board, in case
+anyone wants to try testing on it.
+
+
+Gru-Kevin status
+================
+
+One way this can work is by chainloading from depthcharge via its
+RW_LEGACY functionality. It slowly clears the screen, waits about half a
 minute, turns the screen off and back on, then proceeds to show U-Boot
 autoboot messages and boot into Debian.
+
+Another way is as the full system firmware on the SPI flash chip. It
+appears to work well enough with some hacks, but fails to boot after
+printing "Starting kernel...".
+
+Other RK3399 boards can boot U-Boot as a system firmware from MMC
+or microSD card in some configurations, but I didn't try this at all.
 
 
 Building
