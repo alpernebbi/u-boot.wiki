@@ -196,7 +196,7 @@ To flash it:
    sudo flashrom -p <programmer> -w u-boot.rom
    sudo flashrom -p <programmer> -v u-boot.rom
 
-.. _write-protect: /Write-Protection
+.. _write-protect: Write-Protection
 
 
 Getting Debian to boot
