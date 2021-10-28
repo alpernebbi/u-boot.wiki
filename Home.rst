@@ -171,6 +171,34 @@ Flashing from Linux is possible as well but slightly differently:
 .. _launching a crosh shell: https://chromium.googlesource.com/chromiumos/docs/+/HEAD/developer_mode.md#crosh
 
 
+Flashing as full firmware
+=========================
+
+If you have disabled `write-protect`_ on your board, you can flash
+U-Boot as the full firmware. You can either flash internally or
+externally, but be aware that:
+
+- **Currently, this cannot boot anything past U-Boot itself.**
+- **If you flash a broken build, you will need to reflash externally**.
+- **The SPI flash chip on gru-kevin runs on 1.8V.**
+
+The necessary SPI flash image is built automatically, as `u-boot.rom`.
+To flash it:
+
+.. code-block:: bash
+
+   # Make sure you have a backup of your original firmware, it
+   # contains irreplaceable data e.g. serial number, ethernet MAC
+   sudo flashrom -p <programmer> -r depthcharge.rom
+   sudo flashrom -p <programmer> -v depthcharge.rom
+
+   # Using mainline flashrom
+   sudo flashrom -p <programmer> -w u-boot.rom
+   sudo flashrom -p <programmer> -v u-boot.rom
+
+.. _write-protect: /Write-Protection
+
+
 Getting Debian to boot
 ======================
 
