@@ -149,14 +149,18 @@ coreboot.
 The easy way
 ------------
 
-Set CONFIG_OF_EMBED=y in your board's defconfig file, build, and run:
+Set `CONFIG_REMAKE_ELF=y` in your board's defconfig file (or its config
+headers if the option is still not migrated to Kconfig), build, and run:
 
 .. code:: bash
 
-    cbfstool u-boot.cbfs create -s "$((2 * 1024 * 1024)" -m arm64
-    cbfstool u-boot.cbfs add-payload -f u-boot -n payload -c lzma
+    cbfstool u-boot.elf.cbfs create -s "$((2 * 1024 * 1024)" -m arm64
+    cbfstool u-boot.elf.cbfs add-payload -f u-boot.elf -n payload -c lzma
 
-The resulting u-boot.cbfs is the RW_LEGACY image.
+The resulting `u-boot.elf.cbfs` is the RW_LEGACY image.
+
+(Or, you can set `CONFIG_OF_EMBED=y` and use the `u-boot` file, but
+that's more hackish than this.)
 
 
 The hard way
@@ -208,8 +212,9 @@ cbfstool/objcopy arch parameters:
     merge_uboot u-boot u-boot.dtb u-boot-dtb aarch64
     pack_cbfs u-boot-dtb u-boot-dtb.cbfs
 
-The resulting u-boot-dtb.cbfs is the RW_LEGACY image. This is probably
-automatable with binman or in the Makefile somehow.
+The resulting `u-boot-dtb.cbfs` is the RW_LEGACY image. There is really
+no need to do this manually as `CONFIG_REMAKE_ELF` handles it for you. I
+might remove this section eventually.
 
 .. _build_cb_legacy_uboot.sh: https://chromium.googlesource.com/chromiumos/overlays/chromiumos-overlay/+/refs/heads/firmware-gru-8785.B/sys-boot/chromeos-bootimage/files/build_cb_legacy_uboot.sh
 
