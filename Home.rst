@@ -29,8 +29,11 @@ Another way is as the full system firmware on the SPI flash chip. It
 appears to work well enough with some hacks, but fails to boot after
 printing "Starting kernel...".
 
-Other RK3399 boards can boot U-Boot as a system firmware from MMC
-or microSD card in some configurations, but I didn't try this at all.
+Other RK3399 boards can boot U-Boot as a system firmware from MMC or
+microSD card in some configurations. I tried a few things like enabling
+MMC drivers in SPL and specifying boot order in the device-tree, but I
+couldn't get it to work here. It's hard for me to work on SPL as I don't
+have a serial console, hopefully someone else will fix it.
 
 
 Building
