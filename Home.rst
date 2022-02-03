@@ -15,7 +15,12 @@ anyone wants to try testing on it.
 Gru-Kevin status
 ================
 
-One way this can work is by chainloading from depthcharge via its
+I've found out how to make this work as a "Chrome OS Kernel" partition
+image, so that is the easiest way to use this. It also happens to be the
+best working way for now. I even automated building the image and will
+try to upstream it.
+
+One more way this can work is by chainloading from depthcharge via its
 RW_LEGACY functionality. It slowly clears the screen, waits about half a
 minute, turns the screen off and back on, then proceeds to show U-Boot
 autoboot messages and boot into Debian.
@@ -52,6 +57,74 @@ while building, by specifying it in `~/.buildman.conf`:
 .. _build instructions for U-Boot: https://u-boot.readthedocs.io/en/latest/build/gcc.html
 .. _buildman: https://source.denx.de/u-boot/u-boot/-/tree/master/tools/buildman
 .. _arm-trusted-firmware package: https://packages.debian.org/sid/arm-trusted-firmware
+
+
+Packing as Chrome OS Kernel
+===========================
+
+On ARM64 boards, you must enable `CONFIG_LINUX_KERNEL_IMAGE_HEADER` and
+`CONFIG_POSITION_INDEPENDENT` for your board. Build as above, then create
+a FIT image from `u-boot.bin` and `u-boot.dtb` files, and sign it with
+`vbutil_kernel`:
+
+.. code:: bash
+
+    # Create FIT image
+    mkimage -f auto -A arm64 -O linux -C none -n "U-Boot" \
+        -b "u-boot.dtb" -d "u-boot.bin" "u-boot-depthcharge.itb"
+
+    # Create dummy files so vbutil_kernel doesn't complain
+    dd if=/dev/zero of=dummy.bin bs=512 count=1
+
+    # Sign and pack into the format Depthcharge wants
+    vbutil_kernel --version 1 --arch aarch64 \
+        --vmlinuz "u-boot-depthcharge.itb" \
+        --config "dummy.bin" --bootloader "dummy.bin" \
+        --keyblock "/usr/share/vboot/devkeys/kernel.keyblock" \
+        --signprivate "/usr/share/vboot/devkeys/kernel_data_key.vbprivk" \
+        --pack "u-boot-depthcharge.kpart"
+
+On 32-bit ARM boards the precise position of `u-boot.bin` in the FIT
+appears to be important, but I assume `CONFIG_POSITION_INDEPENDENT` gets
+rid of that restriction as well. (Tell me if it doesn't and I'll update
+things here.)
+
+
+Using as Chrome OS Kernel
+=========================
+
+First make sure to `enable developer mode`_. Then you need to enable
+booting non-Google-signed kernel partitions, either from Chrome OS (by
+`launching a crosh shell`_) or Linux:
+
+.. code:: bash
+
+    # You only need to do this once
+    sudo crossystem dev_boot_signed_only=0
+    sudo crossystem dev_boot_usb=1
+
+Create or find an unused "Chrome OS Kernel" GPT partition, write the
+`u-boot-depthcharge.kpart` file to it directly, and use `cgpt` to set
+partition flags to try it only on next boot:
+
+.. code:: bash
+
+    # Choose a partition from the output, say /dev/mmcblk8p9
+    sudo cgpt find -v -t kernel
+
+    # Write to partition
+    sudo dd if=u-boot-depthcharge.kpart of=/dev/mmcblk8p9
+
+    # Mark it as prioritized, temporarily bootable
+    sudo cgpt add -S 0 -T 1 -i 9 /dev/mmcblk8
+    sudo cgpt prioritize -i 9 /dev/mmcblk8
+
+If it boots fine, you can mark it as permanently bootable:
+
+.. code:: bash
+
+    sudo cgpt add -S 1 -T 1 -i 9 /dev/mmcblk8
+    sudo cgpt prioritize -i 9 /dev/mmcblk8
 
 
 Packing as RW_LEGACY
