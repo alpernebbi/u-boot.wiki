@@ -47,7 +47,8 @@ have a serial console, hopefully someone else will fix it.
 Building
 ========
 
-See `build instructions for U-Boot`_. I use buildman_:
+See `build instructions for U-Boot`_. I use buildman_ which is part of
+the U-Boot repository:
 
 .. code:: bash
 
