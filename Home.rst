@@ -55,9 +55,8 @@ the U-Boot repository:
     tools/buildman/buildman --fetch-arch aarch64
     tools/buildman/buildman -o "build/chromebook_kevin" --boards="chromebook_kevin" -w
 
-I also use the `BL31.elf` from Debian's `arm-trusted-firmware package`_
+I usually use the `BL31.elf` from Debian's `arm-trusted-firmware package`_
 while building, by specifying it in `~/.buildman.conf`:
-
 
 .. code:: ini
 
@@ -66,9 +65,14 @@ while building, by specifying it in `~/.buildman.conf`:
     chromebook_bob = ${rk3399}
     chromebook_kevin = ${rk3399}
 
+You can also build `arm-trusted-firmware`_ yourself, but if you don't
+specify a working `BL31.elf` file the U-Boot you built will not work
+properly (if it works at all).
+
 .. _build instructions for U-Boot: https://u-boot.readthedocs.io/en/latest/build/gcc.html
 .. _buildman: https://source.denx.de/u-boot/u-boot/-/tree/master/tools/buildman
 .. _arm-trusted-firmware package: https://packages.debian.org/sid/arm-trusted-firmware
+.. _arm-trusted-firmware: https://github.com/ARM-software/arm-trusted-firmware
 
 
 Building coreboot with U-Boot
