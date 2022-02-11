@@ -316,7 +316,12 @@ U-Boot builds, and `build/coreboot.rom` in coreboot builds. To flash:
 Getting Debian to boot
 ======================
 
-This looks like it's failing to run GRUB, and falls back to looking for
+U-Boot implements EFI to a degree that it can boot GRUB. On Debian you
+can create an EFI partition, add it to `/etc/fstab`, install the
+`grub-efi-arm64` package and run `sudo grub-install --no-nvram
+--force-extra-removable` to get a system to a EFI-bootable state.
+
+If U-Boot can't find an EFI binary to boot, it falls back to looking for
 an `extlinux.conf`. On Debian, install the `u-boot-menu` package and run
 `u-boot-update`, which creates `/boot/extlinux/extlinux.conf`. Mark the
 partition that includes this file as "Legacy BIOS Bootable" from a disk
