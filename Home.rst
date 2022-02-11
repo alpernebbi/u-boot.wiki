@@ -44,8 +44,8 @@ couldn't get it to work here. It's hard for me to work on SPL as I don't
 have a serial console, hopefully someone else will fix it.
 
 
-Building
-========
+Building U-Boot
+===============
 
 See `build instructions for U-Boot`_. I use buildman_ which is part of
 the U-Boot repository:
@@ -69,6 +69,27 @@ while building, by specifying it in `~/.buildman.conf`:
 .. _build instructions for U-Boot: https://u-boot.readthedocs.io/en/latest/build/gcc.html
 .. _buildman: https://source.denx.de/u-boot/u-boot/-/tree/master/tools/buildman
 .. _arm-trusted-firmware package: https://packages.debian.org/sid/arm-trusted-firmware
+
+
+Building coreboot with U-Boot
+=============================
+
+On the U-Boot side, enable `CONFIG_REMAKE_ELF` to build a `u-boot.elf`
+file that happens to work as a coreboot payload. The default value of
+`CONFIG_SYS_TEXT_BASE` conflicts with some coreboot stage, it has to be
+changed or will cause an error later. I tried `0x18000000` as I saw that
+as the `CONFIG_BASE_ADDRESS` in the Depthcharge sources for my board.
+
+I had already enabled both `CONFIG_LINUX_KERNEL_IMAGE_HEADER` and
+`CONFIG_POSITION_INDEPENDENT` for U-Boot while testing all my coreboot
+builds, they might or might not be actually necessary. I don't know.
+
+Then, see `build instructions for coreboot`_. Select vendor and board,
+maybe set `CONFIG_ARM64_BL31_EXTERNAL_FILE` to the `BL31.elf` you used
+for U-Boot, select `CONFIG_PAYLOAD_ELF` and set `CONFIG_PAYLOAD_FILE` to
+the `u-boot.elf` you built.
+
+.. _build instructions for coreboot: https://doc.coreboot.org/tutorial/part1.html
 
 
 Packing as Chrome OS Kernel
@@ -271,8 +292,8 @@ externally, but be aware that:
 - **If you flash a broken build, you will need to reflash externally**.
 - **The SPI flash chip on gru-kevin runs on 1.8V.**
 
-The necessary SPI flash image is built automatically, as `u-boot.rom`.
-To flash it:
+The necessary SPI flash image is built automatically, as `u-boot.rom` in
+U-Boot builds, and `build/coreboot.rom` in coreboot builds. To flash:
 
 .. code-block:: bash
 
