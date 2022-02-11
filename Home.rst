@@ -11,6 +11,12 @@ For now, I'm only testing patches on a gru-kevin because that's what I
 have; and keeping a branch for gru-bob as it's a similar board, in case
 anyone wants to try testing on it.
 
+I'm also trying to automate building "Chrome OS Kernel" and "RW_LEGACY"
+images for chromebooks that would let the Chrome OS firmware chainload
+into U-Boot. I may occasionally push out these kind of images, but I
+have no idea how good U-Boot actually works on those boards even if I
+pack them successfully in these formats.
+
 
 Gru-Kevin status
 ================
