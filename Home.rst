@@ -31,11 +31,13 @@ RW_LEGACY functionality. It slowly clears the screen, waits about half a
 minute, turns the screen off and back on, then proceeds to show U-Boot
 autoboot messages and boot into Debian.
 
-Another way is as the full system firmware on the SPI flash chip. It
-appears to work well enough with some hacks, but fails to boot after
-printing "Starting kernel...".
+Another way is as the full platform firmware on the SPI flash chip.
+U-Boot by itself appears to work well enough with some hacks, but has
+some issues like not being able to power off when shutting down. It's
+also possible to embed U-Boot into a coreboot build and use that, which
+doesn't seem to have that issue at the least.
 
-Other RK3399 boards can boot U-Boot as a system firmware from MMC or
+Other RK3399 boards can boot U-Boot as platform firmware from MMC or
 microSD card in some configurations. I tried a few things like enabling
 MMC drivers in SPL and specifying boot order in the device-tree, but I
 couldn't get it to work here. It's hard for me to work on SPL as I don't
@@ -265,7 +267,6 @@ If you have disabled `write-protect`_ on your board, you can flash
 U-Boot as the full firmware. You can either flash internally or
 externally, but be aware that:
 
-- **Currently, this cannot boot anything past U-Boot itself.**
 - **If you flash a broken build, you will need to reflash externally**.
 - **The SPI flash chip on gru-kevin runs on 1.8V.**
 
